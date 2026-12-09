@@ -46,11 +46,12 @@ type Float = Node<'float'>;
 type Vec2 = Node<'vec2'>;
 type Vec3 = Node<'vec3'>;
 
-/** State shared by every material: one set of uniforms, written once per frame. */
+/** State shared by every material: one set of uniforms, written once per frame. The colours are
+ *  the book's palette (catalog.json); the flight fills them in when it mounts. */
 export const world = {
   /** What distance dissolves into: bone paper in the first act, near-black in the second. */
-  fog: uniform(new THREE.Color(0xe9dfc8)),
-  ink: uniform(new THREE.Color(0x0b0a08)),
+  fog: uniform(new THREE.Color()),
+  ink: uniform(new THREE.Color()),
   /** 0 = paper act (light is drawn as hatching) .. 1 = night act (the lamp reveals colour prints). */
   night: uniform(0),
   fogDensity: uniform(0.052),

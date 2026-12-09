@@ -117,14 +117,20 @@ A scroll-driven flight through the manga plates. Each drawing is a sheet of pape
 as the camera reaches it the sheet rises into relief and a lamp draws the form in hatching. With no
 JavaScript, no GPU, reduced motion or Save-Data the same markup is a plain gallery.
 
+The series is the ink mode of the book only, and a cat is in it only if it is Lucky or Troya as
+`characters/*.toml` in the art repo describes them (`$casting` in `catalog.json` has the short
+version). Style tests of other cats, and the retro colour cels, stay in the art repo.
+
 ```text
 src/ink/
-  catalog.json      hand-edited: which drawings, in what order, with titles (paths into the art repo)
+  catalog.json      hand-edited: which drawings, in what order, with titles (paths into the art repo),
+                    and the book's palette
   plates.gen.json   generated manifest; plates.ts joins it with the hashed asset URLs
-  InkFlight.astro   markup (gallery + flight), page palette, boot script
+  InkFlight.astro   markup (gallery + flight), boot script
   engine/
     flight.ts         renderer, frame loop, lamp, streaming policy, resolution governor
-    rail.ts           pure maths: where plates hang and where the camera is for a scroll position
+    rail.ts           pure maths: where plates hang, how they turn, where the camera is for a scroll position
+    steer.ts          the one input besides scroll: mouse, finger, phone tilt or an idle drift
     plate.ts          one drawing: far quad (atlas thumbnail) <-> near relief mesh, streamed in and out
     materials.ts      every shader, in TSL (one graph -> WGSL for WebGPU, GLSL for the WebGL 2 fallback)
     stream.ts         fetch + decode + triangulate, run in stream.worker.ts
@@ -134,18 +140,32 @@ src/assets/ink/     generated: <id>.webp (drawing), <id>.relief.webp (normal + h
 tools/plates/       build_plates.py, the offline pipeline that writes all of the above
 ```
 
-To add or reorder drawings: edit `catalog.json`, then run (needs `pip install numpy pillow onnxruntime`;
-the depth model, named in the script header, is downloaded on first use):
+To add, replace or reorder drawings: put the picture in the art repo, edit `catalog.json`, then run
+(needs `pip install numpy pillow onnxruntime`):
 
 ```
 python3 tools/plates/build_plates.py --art ../art
 ```
 
-Commit the regenerated `src/assets/ink/` and `plates.gen.json`. The pipeline estimates depth, presses
-blank paper flat, compresses the depth into a bas-relief (so forms swell out of the page instead of
-standing on cliffs) and bakes a normal + height texture. No mesh is shipped: the browser triangulates
-each plate from the height channel in a worker. `/ink/?gl` forces the WebGL 2 backend, `?mesh` (or
-the W key) shows the triangulation with live triangle and draw-call counts.
+Commit the regenerated `src/assets/ink/` and `plates.gen.json`. The art checkout has to be on a
+branch that holds every drawing the catalog names: a plate whose file is missing is left out, and
+its built files are removed.
+
+The build is incremental. Every drawing is reprinted on one stock, so the book has a single paper,
+black and red however each picture was made (`palette` in `catalog.json`; the page and the shaders
+read the same values from the manifest). A relief is only estimated again when its drawing or its
+catalog settings change, or with `--force`; the depth model, named in the script header, is
+downloaded the first time one is needed. For a relief the pipeline estimates depth, presses blank
+paper flat, compresses the depth into a bas-relief (so forms swell out of the page instead of
+standing on cliffs) and bakes a normal + height texture. No mesh is shipped: the browser
+triangulates each plate from the height channel in a worker.
+
+A wide screen hangs each sheet to one side, at an angle; a mouse leans the camera and carries the
+lamp. A tall screen has no side to hang on, so there the sheet is turned on the spot and swings
+round as it is reached, and it tips like a print in the hand: with the phone, once the reader taps
+"Tilt instead" (iOS asks for the motion sensors), or on a slow drift until then. A finger on the
+glass carries the lamp. `/ink/?gl` forces the WebGL 2 backend, `?mesh` (or the W key) shows the
+triangulation with live triangle and draw-call counts.
 
 ### `src/lib/`
 

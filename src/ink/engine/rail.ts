@@ -13,6 +13,10 @@ const PLATE_AREA = 3; // world units²: a 3:4 sheet is 1.5 x 2
 const DWELL = 0.82;
 /** Half-width, in u, of the sidestep the camera takes around a sheet. */
 const SWERVE = 0.3;
+/** Radians a sheet stays turned from the rail on a tall screen, where it cannot hang to one side. */
+const TURN = 0.2;
+/** How many times further than TURN it is turned while still ahead, before it swings round. */
+const SWING = 3.4;
 
 export interface Slot {
   index: number;
@@ -31,6 +35,8 @@ export interface Slot {
   pass: number;
   /** How far the camera steps aside to get around the sheet. */
   swerve: number;
+  /** Radians the sheet is turned about its vertical axis when framed, on top of facing the camera. */
+  turn: number;
 }
 
 export interface Rail {
@@ -78,6 +84,10 @@ function travelInverse(d: number): number {
  * Hang the plates for a viewport. Each one is placed so that a camera looking straight down the
  * rail from the plate's hero point sees it fill a "window" of the screen: the right or left half
  * on a wide screen (the caption takes the other half), the upper part on a tall one.
+ *
+ * Hanging to one side is also what shows a wide screen the sheet at an angle, and relief only
+ * reads at an angle. A tall screen has no side to hang on, so there the sheet is turned on the
+ * spot instead, towards the side the camera will pass it on.
  */
 export function layout(aspects: number[], viewportWidth: number, viewportHeight: number): Rail {
   const aspect = viewportWidth / viewportHeight;
@@ -85,7 +95,7 @@ export function layout(aspects: number[], viewportWidth: number, viewportHeight:
   const tanV = clamp(0.3 / aspect, Math.tan((21 * Math.PI) / 180), Math.tan((34 * Math.PI) / 180));
   const tanH = tanV * aspect;
   const wide = smoothstep(0.8, 1.3, aspect);
-  const halfW = mix(0.86, 0.46, wide);
+  const halfW = mix(0.8, 0.46, wide);
   const halfH = mix(0.6, 0.8, wide);
   const centreY = mix(0.16, 0, wide);
 
@@ -112,6 +122,7 @@ export function layout(aspects: number[], viewportWidth: number, viewportHeight:
       heroZ,
       pass: travelInverse(distance / spacing),
       swerve: Math.max(0.32, width / 2 + 0.48 - Math.abs(x)),
+      turn: -side * TURN * (1 - wide),
     };
   });
 
@@ -140,6 +151,13 @@ export function pose(rail: Rail, u: number): Pose {
   const heading = Math.atan2(-(ahead.x - behind.x), -(ahead.z - behind.z));
   return { x: here.x, y: 0, z: here.z, yaw: heading * 0.5, roll: heading * 0.3 };
 }
+
+/**
+ * How far a sheet is turned for a plate `du` plates ahead (negative) of the camera, as a multiple
+ * of its slot's `turn`. It waits turned well away and swings round over the last stretch, while
+ * it is large enough on screen for the turn to read, so arriving is something the sheet does too.
+ */
+export const swing = (du: number): number => 1 + SWING * (1 - smoothstep(-0.8, -0.04, du));
 
 /** 0 = a flat sheet .. 1 = fully embossed, for a plate `du` plates ahead (negative) of the camera. */
 export const extrusion = (du: number): number => {

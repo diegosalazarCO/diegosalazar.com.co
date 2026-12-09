@@ -3,7 +3,8 @@
 
 For every entry in src/ink/catalog.json this writes, into src/assets/ink/:
 
-  <id>.webp          the illustration, resized for the GPU (colour texture and gallery image)
+  <id>.webp          the illustration, resized for the GPU and reprinted on the book's stock
+                     (colour texture and gallery image)
   <id>.relief.webp   lossless RGB: R,G = surface normal x,y   B = height  (512 px on the long side)
 
 plus one shared atlas.webp of thumbnails (what a plate shows while it is far away) and
@@ -14,15 +15,19 @@ Height comes from Depth Anything V2 Small (Apache-2.0), run once here on the CPU
 nothing neural ships to the browser. Usage:
 
   pip install numpy pillow onnxruntime
-  python3 tools/plates/build_plates.py --art ../art            # all plates
-  python3 tools/plates/build_plates.py --art ../art --only portrait --preview /tmp/preview
+  python3 tools/plates/build_plates.py --art ../art                      # whatever changed
+  python3 tools/plates/build_plates.py --art ../art --force portrait --preview /tmp/preview
 
-The model (99 MB) is fetched from Hugging Face on first use into --model.
+The build is incremental. Colour images, the atlas and the manifest are cheap and written every
+time. A relief is only estimated again when its drawing changed (the manifest keeps a fingerprint
+of each source file), when the catalog changes its `kind` or `depth`, or when --force names it.
+The model (99 MB) is fetched from Hugging Face into --model the first time a relief needs it.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -44,6 +49,8 @@ THUMB_H = 256         # px, atlas cell height
 THUMB_PAD = 4         # px of edge-extended gutter so mips never bleed between cells
 PLATE_H = 2.0         # world units the normals are baked for; width follows the aspect ratio
 RELIEF_SLOPE = 0.012  # steepest slope the relief keeps, in height per depth-map pixel at 518 px
+SUFFIXES = ('.png', '.webp', '.jpg', '.jpeg')
+LUMA = np.array([0.299, 0.587, 0.114])
 
 
 # ---------------------------------------------------------------------------- small numerics
@@ -123,6 +130,44 @@ def bas_relief(height: np.ndarray, limit: float) -> np.ndarray:
     divergence[1:, :] -= gy[:-1, :]
     relief = poisson(divergence)
     return relief - relief.min()
+
+
+# ---------------------------------------------------------------------------- stock
+
+def rgb_of(colour: str) -> np.ndarray:
+    """'#rrggbb' -> 0..1 floats."""
+    return np.array([int(colour[i:i + 2], 16) for i in (1, 3, 5)], dtype=np.float64) / 255.0
+
+
+def reprint(im: Image.Image, stock: dict[str, np.ndarray]) -> Image.Image:
+    """Print a drawing on the book's own stock: its paper becomes the book's sheet, its black the
+    book's ink, its red the book's red.
+
+    The drawings come from different sessions and tools, and each brought its own paper (from
+    near-white to kraft brown) and its own red. Side by side that reads as a pile of loose prints.
+    One stock is what makes them a book, and it keeps the accent a single colour.
+
+    The map is one straight line per channel through this drawing's own ink and paper tones, so the
+    paper grain and every tone in between keep their place. Red is handled apart: it takes the
+    book's red, shaded by how light the drawing's red was at that point.
+    """
+    rgb = np.asarray(im, dtype=np.float64) / 255.0
+    lum = rgb @ LUMA
+
+    # Paper is the commonest light tone, not the lightest one: a highlight or a white eye is lighter.
+    split = otsu(lum)
+    hist, edges = np.histogram(lum[lum > split], bins=64, range=(split, 1.0))
+    taps = np.exp(-np.arange(-3, 4) ** 2 / 2.0)
+    peak = int(np.argmax(np.convolve(hist, taps / taps.sum(), mode='same')))
+    paper = np.median(rgb[np.abs(lum - (edges[peak] + edges[peak + 1]) / 2) < 0.03], axis=0)
+    ink = np.median(rgb[lum <= np.percentile(lum, 3.0)], axis=0)
+    out = stock['ink'] + (rgb - ink) * (stock['sheet'] - stock['ink']) / np.maximum(paper - ink, 0.3)
+
+    spot = smoothstep(0.2, 0.42, rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]))
+    if (spot > 0.5).mean() > 1e-4:
+        shade = np.clip(lum / np.median(lum[spot > 0.5]), 0.4, 1.3)[..., None]
+        out += (stock['red'] * shade - out) * spot[..., None]
+    return Image.fromarray(np.clip(np.rint(out * 255.0), 0, 255).astype(np.uint8), 'RGB')
 
 
 # ---------------------------------------------------------------------------- depth
@@ -239,49 +284,68 @@ def relief_texture(height: np.ndarray, aspect: float, depth_scale: float) -> Ima
 
 # ---------------------------------------------------------------------------- build
 
+def find(art: Path, src: str) -> Path | None:
+    """The drawing a catalog entry names. A generator may hand a picture back in another format
+    than the one written down, so the same name with any image suffix will do."""
+    named = art / src
+    return next((path for path in (named, *(named.with_suffix(s) for s in SUFFIXES)) if path.exists()), None)
+
+
 def build(args: argparse.Namespace) -> None:
-    catalog = json.loads(CATALOG.read_text())['plates']
+    catalog = json.loads(CATALOG.read_text())
+    palette = catalog['palette']
+    stock = {name: rgb_of(palette[name]) for name in ('sheet', 'ink', 'red')}
     art = Path(args.art).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     previous = {p['id']: p for p in json.loads(MANIFEST.read_text())['plates']} if MANIFEST.exists() else {}
-    only = set(args.only.split(',')) if args.only else None
+    # None: nothing is forced. An empty set: everything is.
+    forced = None if args.force is None else {pid for pid in args.force.split(',') if pid}
 
-    depth_model = Depth(Path(args.model))
+    depth_model: Depth | None = None
     plates, thumbs = [], []
 
-    for entry in catalog:
+    for entry in catalog['plates']:
         pid = entry['id']
-        source = art / entry['src']
-        if not source.exists():
+        source = find(art, entry['src'])
+        if source is None:
             # A catalog entry may be written before its drawing lands in the art repo.
-            print(f'!! {pid}: {source} does not exist yet, plate skipped')
+            print(f'!! {pid}: {art / entry["src"]} does not exist yet, plate skipped')
             continue
         im = Image.open(source).convert('RGB')
         aspect = im.width / im.height
-        thumb_w = max(8, round(THUMB_H * aspect))
-        thumbs.append((pid, im.resize((thumb_w, THUMB_H), Image.LANCZOS)))
+        fingerprint = hashlib.sha256(source.read_bytes()).hexdigest()[:16]
 
-        if only is not None and pid not in only:
-            if pid not in previous:
-                sys.exit(f'{pid}: not built yet, run without --only first')
-            plates.append({**previous[pid], **{k: entry[k] for k in ('title', 'note', 'act')}})
-            continue
-
-        depth = depth_model(im, args.res)
-        height, kind = height_field(im, depth, entry.get('kind'))
-        depth_scale = float(entry.get('depth', 0.42 if kind == 'panel' else 0.36))
-
-        # colour
+        # colour: cheap and deterministic, so it is simply written again
         scale = min(1.0, COLOUR_LONG / max(im.size))
         cw, ch = round(im.width * scale), round(im.height * scale)
-        colour = im if scale == 1.0 else im.resize((cw, ch), Image.LANCZOS)
+        colour = reprint(im if scale == 1.0 else im.resize((cw, ch), Image.LANCZOS), stock)
         colour.save(OUT / f'{pid}.webp', 'WEBP', quality=84, method=6)
+        thumbs.append((pid, colour.resize((max(8, round(THUMB_H * aspect)), THUMB_H), Image.LANCZOS)))
 
-        # relief (normal + height)
-        rs = RELIEF_LONG / max(im.size)
-        rw, rh = max(2, round(im.width * rs)), max(2, round(im.height * rs))
-        relief = relief_texture(np.clip(resize(height, rw, rh), 0.0, 1.0), aspect, depth_scale)
-        relief.save(OUT / f'{pid}.relief.webp', 'WEBP', lossless=True, quality=100, method=6)
+        # relief (normal + height): kept while the drawing and its catalog settings are the same.
+        # A manifest written before sources were fingerprinted has no record; its reliefs are
+        # taken as current.
+        relief_path = OUT / f'{pid}.relief.webp'
+        built = previous.get(pid)
+        current = (
+            built is not None
+            and relief_path.exists()
+            and built.get('source', fingerprint) == fingerprint
+            and all(entry[key] == built[key] for key in ('kind', 'depth') if key in entry)
+        )
+        if current and (forced is None or (forced and pid not in forced)):
+            kind, depth_scale = built['kind'], built['depth']
+        else:
+            depth_model = depth_model or Depth(Path(args.model))
+            height, kind = height_field(im, depth_model(im, args.res), entry.get('kind'))
+            depth_scale = float(entry.get('depth', 0.42 if kind == 'panel' else 0.36))
+            rs = RELIEF_LONG / max(im.size)
+            rw, rh = max(2, round(im.width * rs)), max(2, round(im.height * rs))
+            relief = relief_texture(np.clip(resize(height, rw, rh), 0.0, 1.0), aspect, depth_scale)
+            relief.save(relief_path, 'WEBP', lossless=True, quality=100, method=6)
+            print(f'{pid:18s} {kind:5s} {cw}x{ch}  relief {rw}x{rh}  depth {depth_scale}')
+            if args.preview:
+                preview(Path(args.preview), pid, colour, height)
 
         plates.append({
             'id': pid,
@@ -292,11 +356,8 @@ def build(args: argparse.Namespace) -> None:
             'width': cw,
             'height': ch,
             'depth': depth_scale,
+            'source': fingerprint,
         })
-        print(f'{pid:18s} {kind:5s} {cw}x{ch}  relief {rw}x{rh}  depth {depth_scale}')
-
-        if args.preview:
-            preview(Path(args.preview), pid, colour, height)
 
     # thumbnail atlas: one texture for every far-away plate
     cell_h = THUMB_H + 2 * THUMB_PAD
@@ -333,6 +394,7 @@ def build(args: argparse.Namespace) -> None:
     MANIFEST.write_text(json.dumps({
         'generatedBy': 'tools/plates/build_plates.py',
         'plateHeight': PLATE_H,
+        'palette': palette,
         'atlas': {'width': atlas_w, 'height': atlas_h},
         'plates': plates,
     }, indent=2) + '\n')
@@ -354,6 +416,7 @@ if __name__ == '__main__':
     parser.add_argument('--art', default=str(SITE.parent / 'art'), help='path to the art repo checkout')
     parser.add_argument('--model', default=str(Path.home() / '.cache/depth-anything-v2-small/model.onnx'))
     parser.add_argument('--res', type=int, default=518, help='short side fed to the depth model (multiple of 14)')
-    parser.add_argument('--only', help='comma-separated plate ids to rebuild; the rest are kept as they are')
-    parser.add_argument('--preview', help='folder for colour|height preview sheets')
+    parser.add_argument('--force', nargs='?', const='', metavar='IDS',
+                        help='estimate reliefs again even if nothing changed: all of them, or a comma-separated list of plate ids')
+    parser.add_argument('--preview', help='folder for colour|height preview sheets of the reliefs that were estimated')
     build(parser.parse_args())

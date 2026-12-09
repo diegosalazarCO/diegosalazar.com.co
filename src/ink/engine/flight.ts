@@ -18,15 +18,15 @@ import { Hud } from './hud';
 import { backdropMaterial, dustMaterial, farMaterial, world } from './materials';
 import { Plate } from './plate';
 import { layout, pose, smoothstep, type Rail } from './rail';
+import { Steer, type Source, type Tilt } from './steer';
 import { prepare, type Prepared, type StreamReply, type StreamRequest } from './stream';
 
-const PAPER_WORLD = new THREE.Color(0xe9dfc8);
-const NIGHT_WORLD = new THREE.Color(0x0c0a09);
 const FOLLOW = 7; // 1/s: how tightly the camera follows the scroll position
 const DUST = 720;
 const DUST_RANGE = 46;
 const RATIOS = [1, 1.25, 1.5, 2];
 const MAX_STREAMS = 2;
+const LEVEL = { x: 0, y: 0 };
 
 export interface FlightOptions {
   root: HTMLElement;
@@ -34,11 +34,15 @@ export interface FlightOptions {
   data: InkData;
   /** Skip WebGPU even where it exists (the `?gl` switch, for comparing backends). */
   forceWebGL?: boolean;
+  /** Told what is steering (see steer.ts), at once and whenever it changes. */
+  onSteer?: (source: Source, tilt: Tilt) => void;
 }
 
 export interface Flight {
   readonly backend: 'WebGPU' | 'WebGL 2';
   setWireframe(on: boolean): void;
+  /** Ask the browser for the motion sensors. Call it from a tap. */
+  allowTilt(): Promise<Tilt>;
   /** Numbers for the debug readout and for automated checks. */
   stats(): { u: number; triangles: number; drawCalls: number; near: number; ratio: number; frameMs: number; meshMs: number };
   dispose(): void;
@@ -142,7 +146,7 @@ function backdrop(): THREE.Mesh {
   return mesh;
 }
 
-export async function mountFlight({ root, canvas, data, forceWebGL = false }: FlightOptions): Promise<Flight> {
+export async function mountFlight({ root, canvas, data, forceWebGL = false, onSteer }: FlightOptions): Promise<Flight> {
   // Start at the highest allowed pixel ratio the display has; the governor moves along RATIOS from there.
   const ceiling = Math.min(window.devicePixelRatio || 1, 2);
   let ratio = RATIOS.reduce((best, r) => (r <= ceiling ? r : best), RATIOS[0]);
@@ -162,7 +166,12 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
   for (const plate of plates) scene.add(plate.group);
   scene.add(dust(), backdrop());
 
-  const hud = new Hud(root);
+  const paperWorld = new THREE.Color(data.palette.paper);
+  const nightWorld = new THREE.Color(data.palette.night);
+  world.ink.value.set(data.palette.ink);
+
+  const hud = new Hud(root, data.palette);
+  const steer = new Steer(onSteer);
   const streamer = new Streamer();
   const nightAt = data.plates.findIndex((plate) => plate.act === 'night');
   let rail: Rail = layout([1], 1, 1);
@@ -190,17 +199,6 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
-
-  // ---- pointer: it carries the lamp, and leans the camera a little ----------------------------
-  const pointer = { x: 0, y: 0, at: -Infinity };
-  const lean = { x: 0, y: 0 };
-  const onPointer = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse') return;
-    pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-    pointer.y = 1 - (event.clientY / window.innerHeight) * 2;
-    pointer.at = performance.now();
-  };
-  window.addEventListener('pointermove', onPointer, { passive: true });
 
   // ---- streaming -------------------------------------------------------------------------------
   /** Mesh tolerance for this screen: about a pixel and a half of depth error at the framing distance. */
@@ -267,7 +265,6 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
   let slow = 0;
   let fast = 0;
   let parity = 0;
-  let pointerWeight = 0;
   let lampPlaced = false;
   let readoutAt = 0;
   let lastNight = -1;
@@ -285,17 +282,18 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
     if (Math.abs(goal - u) < 1e-4) u = goal;
 
     const night = nightAt < 0 ? 0 : smoothstep(nightAt - 0.74, nightAt - 0.3, u);
-    const pointing = now - pointer.at < 4000;
-    const moving = Math.abs(goal - u) > 1e-4 || pointing || streamer.inflight > 0 || night !== lastNight || Math.abs(speed) > 0.01;
+    steer.update(now, dt);
+    const moving = Math.abs(goal - u) > 1e-4 || steer.busy || streamer.inflight > 0 || night !== lastNight || Math.abs(speed) > 0.01;
     lastNight = night;
-    // Nothing but the lamp's slow drift is changing: half the frames are enough.
+    // Nothing but a slow drift is changing: half the frames are enough.
     parity ^= 1;
     if (!moving && parity) return;
 
-    // camera
+    // camera: a mouse leans it a little. A phone has no room for that (the sheet fills its
+    // width), so there the same lean tips the sheets instead, like a print held in the hand.
     const at = pose(rail, u);
-    lean.x += (pointer.x - lean.x) * (1 - Math.exp(-dt * 4));
-    lean.y += (pointer.y - lean.y) * (1 - Math.exp(-dt * 4));
+    const lean = steer.handheld ? LEVEL : steer.view;
+    const tip = steer.handheld ? steer.view : LEVEL;
     camera.position.set(at.x + lean.x * 0.14, at.y + lean.y * 0.09, at.z);
     camera.rotation.set(0, at.yaw, at.roll);
     camera.updateMatrixWorld();
@@ -304,7 +302,7 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
 
     // world
     world.night.value = night;
-    world.fog.value.lerpColors(PAPER_WORLD, NIGHT_WORLD, night);
+    world.fog.value.lerpColors(paperWorld, nightWorld, night);
     world.streak.value = Math.max(-3, Math.min(3, speed * 0.085));
 
     // lamp: it hangs in front of the next plate the camera has not passed yet
@@ -321,14 +319,13 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
     const sweep = 2.3 + (u - focus) * 3.2 + now * 0.00022;
     lampGoal.set(Math.cos(sweep) * 0.62 * (slot.width / scale), (Math.sin(sweep) * 0.3 + 0.2) * data.plateHeight, 0.95);
     sheet.localToWorld(lampGoal);
-    pointerWeight += ((pointing ? 1 : 0) - pointerWeight) * (1 - Math.exp(-dt * 3));
-    if (pointerWeight > 0.001) {
-      // where the pointer's ray meets the plane the lamp hangs in, in front of the sheet
-      ray.set(lean.x, lean.y, 0.5).unproject(camera).sub(camera.position).normalize();
+    if (steer.lamp.hold > 0.001) {
+      // where the ray through that point of the screen meets the plane the lamp hangs in, in front of the sheet
+      ray.set(steer.lamp.x, steer.lamp.y, 0.5).unproject(camera).sub(camera.position).normalize();
       normal.set(0, 0, 1).transformDirection(sheet.matrixWorld);
       anchor.set(0, 0, 0.95).applyMatrix4(sheet.matrixWorld);
       const along = anchor.sub(camera.position).dot(normal) / ray.dot(normal);
-      if (along > 0 && Number.isFinite(along)) lampGoal.lerp(ray.multiplyScalar(along).add(camera.position), pointerWeight);
+      if (along > 0 && Number.isFinite(along)) lampGoal.lerp(ray.multiplyScalar(along).add(camera.position), steer.lamp.hold);
     }
     if (lampPlaced) lamp.lerp(lampGoal, 1 - Math.exp(-dt * 5));
     else lamp.copy(lampGoal);
@@ -338,7 +335,7 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
     streamAround(u);
     let near = 0;
     plates.forEach((plate, i) => {
-      plate.update(u - i, dt, lamp, rail.slots[i].pass);
+      plate.update(u - i, dt, lamp, rail.slots[i].pass, tip);
       if (plate.state === 'near') near++;
     });
 
@@ -380,6 +377,7 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
       for (const plate of plates) plate.setWireframe(on && plate.state === 'near');
       if (!on) hud.readout('');
     },
+    allowTilt: () => steer.allowTilt(),
     stats() {
       const info = renderer.info.render;
       return {
@@ -396,7 +394,7 @@ export async function mountFlight({ root, canvas, data, forceWebGL = false }: Fl
       disposed = true;
       void renderer.setAnimationLoop(null);
       observer.disconnect();
-      window.removeEventListener('pointermove', onPointer);
+      steer.dispose();
       streamer.dispose();
       for (const plate of plates) plate.release();
       renderer.dispose();

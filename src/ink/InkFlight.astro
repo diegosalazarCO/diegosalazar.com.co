@@ -9,10 +9,16 @@
  */
 import { ink } from './plates';
 
-const { plates } = ink;
+const { plates, palette } = ink;
+// The palette is declared on the document root, so the page behind the flight can take it too.
+const tokens = Object.entries(palette)
+  .map(([name, colour]) => `--ink-${name}:${colour}`)
+  .join(';');
 const total = String(plates.length).padStart(2, '0');
 const number = (i: number) => String(i + 1).padStart(2, '0');
 ---
+
+<style is:inline set:html={`html:has(.ink){${tokens}}`}></style>
 
 <div class="ink" data-ink id="top">
   <canvas class="canvas" data-ink-canvas aria-hidden="true"></canvas>
@@ -34,7 +40,13 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
       Drawings for a manga about two cats who share one home. Every one of them is a flat sheet of paper, until you
       reach it.
     </p>
-    <p class="label hint">Scroll to fly · the pointer carries the lamp</p>
+    <p class="label hint">
+      Scroll to fly ·
+      <span data-steer="pointer">the pointer carries the lamp</span>
+      <span data-steer="touch">your finger carries the lamp</span>
+      <span data-steer="tilt">tip the phone to carry the lamp</span>
+    </p>
+    <button class="btn tilt" type="button" data-ink-tilt>Tilt instead</button>
     <button class="btn enter" type="button" data-ink-enter hidden>Fly through instead</button>
   </section>
 
@@ -96,6 +108,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   const root = document.querySelector<HTMLElement>('[data-ink]');
   const canvas = root?.querySelector<HTMLCanvasElement>('[data-ink-canvas]');
   const enter = root?.querySelector<HTMLButtonElement>('[data-ink-enter]');
+  const tilt = root?.querySelector<HTMLButtonElement>('[data-ink-tilt]');
   const wire = root?.querySelector<HTMLButtonElement>('[data-ink-wire]');
   const params = new URLSearchParams(location.search);
 
@@ -116,9 +129,17 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
       const data = JSON.parse(document.getElementById('ink-data')!.textContent!) as InkData;
       // three.js stays out of the page until here; the gallery is readable long before it arrives
       const { mountFlight } = await import('./engine/flight');
-      const flight = await mountFlight({ root, canvas, data, forceWebGL: params.has('gl') });
+      const flight = await mountFlight({
+        root,
+        canvas,
+        data,
+        forceWebGL: params.has('gl'),
+        // The hint and the tilt button follow these two attributes (see the styles below).
+        onSteer: (source, sensors) => Object.assign(root.dataset, { steer: source, tilt: sensors }),
+      });
       root.classList.add('is-ready');
       root.dataset.backend = flight.backend;
+      tilt?.addEventListener('click', () => void flight.allowTilt());
 
       const setWire = (on: boolean): void => {
         flight.setWireframe(on);
@@ -160,11 +181,9 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
 
 <style>
   .ink {
-    /* The page's own palette, sampled from the drawings. The engine mirrors the two world tones. */
-    --ink-paper: #e9dfc8;
-    --ink-night: #0c0a09;
-    --ink-red: #d02a1a;
-    --ink-fg: rgb(14 12 10);
+    /* --ink-paper, -night, -sheet, -ink and -red are the book's palette (catalog.json), declared
+       on the document root above. The engine moves --ink-fg as the lights go out. */
+    --ink-fg: var(--ink-ink);
     /* Scroll length of one plate in the flight. */
     --ink-step: 118lvh;
 
@@ -181,10 +200,10 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     color: var(--ink-fg);
   }
   :global(html:has(.ink)) {
-    background: #e9dfc8;
+    background: var(--ink-paper);
   }
   :global(html:has(.ink.is-night)) {
-    background: #0c0a09;
+    background: var(--ink-night);
   }
   .ink.is-night {
     --color-bg: var(--ink-night);
@@ -287,8 +306,32 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   .is-flying .hint {
     display: block;
   }
-  .is-under-way .hint {
+  .tilt {
+    /* .btn's own transition, plus the fade it shares with the hint */
+    transition:
+      opacity 0.5s var(--ease-out),
+      background 0.25s var(--ease-out),
+      color 0.25s var(--ease-out);
+  }
+  .is-under-way :is(.hint, .tilt) {
     opacity: 0;
+    pointer-events: none;
+  }
+  /* One line of the hint per way of steering; the engine says which is live (engine/steer.ts). */
+  .hint [data-steer] {
+    display: none;
+  }
+  .ink[data-steer='pointer'] .hint [data-steer='pointer'],
+  .ink[data-steer='touch'] .hint [data-steer='touch'],
+  .ink[data-steer='tilt'] .hint [data-steer='tilt'] {
+    display: inline;
+  }
+  /* Only where the browser wants a tap before it hands over the motion sensors. */
+  .tilt {
+    display: none;
+  }
+  .is-ready[data-tilt='ask'] .tilt {
+    display: inline-block;
   }
   .enter {
     margin-top: 6px;
@@ -331,7 +374,7 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   }
   .plate[data-act='night'] {
     background: var(--ink-night);
-    color: #efe6d2;
+    color: var(--ink-sheet);
   }
   .plate figure {
     display: grid;

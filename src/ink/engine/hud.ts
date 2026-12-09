@@ -3,10 +3,10 @@
  * moves the few HTML pieces that follow it (captions, the index rail, the text colour).
  * It only writes to the DOM when a value actually changed.
  */
+import type { Palette } from '../plates';
 import { smoothstep } from './rail';
 
-const PAPER_TEXT = [14, 12, 10];
-const NIGHT_TEXT = [239, 230, 210];
+const channels = (hex: string): number[] => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
 export class Hud {
   private readonly list: HTMLElement;
@@ -20,8 +20,16 @@ export class Hud {
   private current = -1;
   private tone = -1;
   private underWay = false;
+  /** Text is ink on paper, and the colour of a sheet once the lights are out. */
+  private readonly dayText: number[];
+  private readonly nightText: number[];
 
-  constructor(private readonly root: HTMLElement) {
+  constructor(
+    private readonly root: HTMLElement,
+    palette: Palette,
+  ) {
+    this.dayText = channels(palette.ink);
+    this.nightText = channels(palette.sheet);
     this.list = root.querySelector<HTMLElement>('[data-ink-plates]')!;
     this.captions = [...this.list.querySelectorAll<HTMLElement>('figcaption')];
     this.ticks = [...root.querySelectorAll<HTMLElement>('[data-ink-tick]')];
@@ -86,7 +94,7 @@ export class Hud {
     // Text follows the world's tone, so it stays readable while the lights go out.
     const tone = Math.round(night * 50) / 50;
     if (tone !== this.tone) {
-      const rgb = PAPER_TEXT.map((c, k) => Math.round(c + (NIGHT_TEXT[k] - c) * tone));
+      const rgb = this.dayText.map((c, k) => Math.round(c + (this.nightText[k] - c) * tone));
       this.root.style.setProperty('--ink-fg', `rgb(${rgb.join(' ')})`);
       this.root.classList.toggle('is-night', tone > 0.5);
       this.tone = tone;

@@ -13,6 +13,17 @@ const url = (name: string): string => {
 
 export type Act = 'paper' | 'night';
 
+/** The book's colours, as '#rrggbb'. Defined in catalog.json and carried here by the manifest. */
+export interface Palette {
+  /** The world the sheets hang in, by day and by night. */
+  paper: string;
+  night: string;
+  /** The stock every drawing is printed on: its paper, its black and its one accent. */
+  sheet: string;
+  ink: string;
+  red: string;
+}
+
 export interface PlateData {
   id: string;
   title: string;
@@ -32,12 +43,14 @@ export interface PlateData {
 export interface InkData {
   atlas: string;
   plateHeight: number;
+  palette: Palette;
   plates: PlateData[];
 }
 
 export const ink: InkData = {
   atlas: url('atlas.webp'),
   plateHeight: manifest.plateHeight,
+  palette: manifest.palette,
   plates: manifest.plates.map((plate) => ({
     id: plate.id,
     title: plate.title,

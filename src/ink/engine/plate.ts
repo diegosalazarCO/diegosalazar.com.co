@@ -10,16 +10,21 @@
 import * as THREE from 'three/webgpu';
 import type { PlateData } from '../plates';
 import { reliefMaterial, wireMaterial, type ReliefHandles } from './materials';
-import { extrusion, type Slot } from './rail';
+import { extrusion, swing, type Slot } from './rail';
 import { GRID, type Prepared } from './stream';
 
 /** How squarely a sheet faces its hero camera: 1 = dead on, 0 = square to the rail. A little
  *  obliqueness reads better, because relief only shows when you are not looking straight at it. */
 const FACING = 0.72;
 
+/** Radians a sheet tips, across and up, for a full lean of a handheld viewer. */
+const TIP = { x: 0.17, y: 0.11 };
+
 const _target = new THREE.Vector3();
 const _full = new THREE.Quaternion();
 const _still = new THREE.Quaternion();
+const _turn = new THREE.Quaternion();
+const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class Plate {
   readonly group = new THREE.Group();
@@ -34,6 +39,9 @@ export class Plate {
   private wire: THREE.Mesh | null = null;
   private textures: THREE.Texture[] = [];
   private lift = 0;
+  /** How the sheet hangs when nothing turns it, and how far its slot turns it when framed. */
+  private readonly rest = new THREE.Quaternion();
+  private turn = 0;
   /** Plate units: the frame the relief was baked in. */
   private readonly width: number;
   private readonly height: number;
@@ -65,7 +73,9 @@ export class Plate {
     this.group.quaternion.identity();
     this.group.lookAt(_target.set(0, 0, slot.heroZ));
     _full.copy(this.group.quaternion);
-    this.group.quaternion.copy(_still.identity()).slerp(_full, FACING);
+    this.rest.copy(_still.identity()).slerp(_full, FACING);
+    this.group.quaternion.copy(this.rest);
+    this.turn = slot.turn;
     this.group.updateMatrixWorld(true);
   }
 
@@ -148,12 +158,16 @@ export class Plate {
 
   /**
    * Per frame. `du` is this plate's position relative to the camera, in plates (negative: ahead).
+   * `tip` is how a handheld viewer leans (-1..1 across and up); a sheet in the hand tips with it.
    * The relief eases towards its scheduled height rather than snapping to it, so a plate that
    * finishes streaming late still rises instead of popping.
    */
-  update(du: number, dt: number, lamp: THREE.Vector3, pass: number): void {
+  update(du: number, dt: number, lamp: THREE.Vector3, pass: number, tip: { x: number; y: number }): void {
     this.group.visible = du > -4.6 && du < pass + 0.42;
     if (!this.group.visible) return;
+    _euler.set(-tip.y * TIP.y, this.turn * swing(du) + tip.x * TIP.x, 0);
+    this.group.quaternion.copy(this.rest).multiply(_turn.setFromEuler(_euler));
+    this.group.updateMatrixWorld(true);
     const wanted = this.state === 'near' ? extrusion(du) : 0;
     this.lift += (wanted - this.lift) * (1 - Math.exp(-dt * 7));
     if (this.handles) {
