@@ -37,14 +37,13 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     <p class="label">Ink · {plates.length} plates</p>
     <h1>Lucky<br />&amp; Troya</h1>
     <p class="lede">
-      Drawings for a manga about two cats who share one home. Every one of them is a flat sheet of paper, until you
-      reach it.
+      Two very different cats, one home. A manga about how they look after each other.
     </p>
     <p class="label hint">
-      Scroll to fly ·
-      <span data-steer="pointer">the pointer carries the lamp</span>
-      <span data-steer="touch">your finger carries the lamp</span>
-      <span data-steer="tilt">tip the phone to carry the lamp</span>
+      Scroll ·{' '}
+      <span data-steer="pointer">the light follows your mouse</span>
+      <span data-steer="touch">the light follows your finger</span>
+      <span data-steer="tilt">tilt your phone to move the light</span>
     </p>
     <button class="btn tilt" type="button" data-ink-tilt>Tilt instead</button>
     <button class="btn enter" type="button" data-ink-enter hidden>Fly through instead</button>
@@ -77,11 +76,11 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   </ol>
 
   <section class="end">
-    <p class="label">End of the roll</p>
+    <p class="label">To be continued</p>
     <h2>Still being drawn.</h2>
-    <p class="lede">The book is in progress. New sheets land here as they are inked.</p>
+    <p class="lede">The book is in progress. New drawings land here as they are finished.</p>
     <p class="end-links">
-      <a class="btn" href="#top">Back to the first sheet</a>
+      <a class="btn" href="#top">Back to the start</a>
       <a class="label link-underline" href="/shop/">Prints</a>
       <a class="label link-underline" href="/">Home</a>
     </p>
@@ -294,9 +293,14 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
     text-transform: uppercase;
     margin: 0;
   }
+  /* Ledes and notes are two or three short lines: even them out, so no word is left on its own. */
+  .lede,
+  .note {
+    margin: 0;
+    text-wrap: balance;
+  }
   .lede {
     max-width: 34ch;
-    margin: 0;
     font-size: clamp(1rem, 1.5vw, 1.2rem);
   }
   .hint {
@@ -411,7 +415,6 @@ const number = (i: number) => String(i + 1).padStart(2, '0');
   }
   .note {
     max-width: 30ch;
-    margin: 0;
   }
   @media (min-width: 800px) {
     .plate figure {

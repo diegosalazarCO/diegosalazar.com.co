@@ -10,20 +10,17 @@
     "night": "#0c0a09"
   },
   "plates": [
-    {"id": "lucky-sheet", "src": "assets/selects/favourites/diegosalazarco_httpss.mj.runSpRq1KGwnNM_Character_reference_s_74171194-9a45-4513-984c-44ebdaa479c5_1.png", "act": "paper", "title": "Lucky", "note": "Model sheet. Five views, and the ringed tail is the only striped part of him."},
-    {"id": "lucky-scratch", "src": "assets/selects/favourites/8d054a49-f2a6-4d9e-8bd5-e31eb5816347.jpeg", "act": "paper", "title": "Scratchboard", "note": "White cut out of solid black, and two red marks."},
-    {"id": "troya-sheet", "src": "assets/selects/favourites/diegosalazarco_httpss.mj.runHBMwoEQcGL8_httpss.mj.runHAG11X_A_b7d059e2-105d-4629-8cae-9e1933038d57_0.png", "act": "paper", "title": "Troya", "note": "Model sheet. Dark face, white gloves, a tail that keeps going."},
-    {"id": "troya-three", "src": "assets/selects/favourites/diegosalazarco_httpss.mj.runHBMwoEQcGL8_httpss.mj.runHAG11X_A_e9fc479c-17c5-418c-a136-58eb3ab22310_0.png", "act": "paper", "title": "Three views", "note": "Front, startled, and the back of her head."},
-    {"id": "troya-red", "src": "assets/selects/bone-ink/troya-red-panel.webp", "act": "paper", "title": "Red block", "note": "Scratchboard fur. The red is an object, never the light."},
-    {"id": "troya-wide", "src": "assets/selects/favourites/Gemini_Generated_Image_sh0z34sh0z34sh0z.jpeg", "act": "paper", "title": "Wide", "note": "Her stare across a whole spread, one red stroke at the edge."},
-    {"id": "fork-bowl-eyes", "src": "assets/selects/style/ink-01-fork-bowl-eyes.png", "act": "paper", "title": "The bowl", "note": "Eyes in the black above, fork and bowl on bone paper below."},
-    {"id": "fork-bowl-red", "src": "assets/selects/style/ink-03-fork-bowl-red.png", "act": "paper", "title": "Fork, bowl, red", "note": "The heaviest engraving texture of the ink tests."},
-    {"id": "light-shaft", "src": "assets/selects/style/ink-05-light-shaft.png", "act": "paper", "title": "Light shaft", "note": "A diagonal of light and one long fork shadow."},
-    {"id": "portrait", "src": "assets/selects/favourites/diegosalazarco_make_the_man_Lucky_in_the_style_gekiga_manga_i_bb4a830f-af1b-451d-94f1-ceb9d2607db5_2.png", "act": "paper", "title": "Portrait study", "note": "The same engraving line, pointed at a person."},
-    {"id": "seaside", "src": "assets/selects/favourites/diegosalazarco_make_the_woman_photography_in_Malta_in_the_sty_60d6dcdc-63f5-4057-a382-0c3958827183_3.png", "act": "paper", "title": "By the sea", "note": "Rocks, water, a few birds. The line holds outdoors too."},
-    {"id": "troya-dark-room", "src": "assets/selects/bone-ink/troya-dark-room.png", "act": "paper", "title": "Her best likeness", "note": "Dark face, off-centre mouth mark, white gloves."},
-    {"id": "paw-bowl", "src": "assets/selects/bone-ink/paw-bowl.png", "act": "paper", "title": "The last kibble", "note": "Chapter one's gesture: his paw over the bowl."},
-    {"id": "pair-ledge", "src": "assets/selects/bone-ink/pair-ledge.png", "act": "paper", "title": "The ledge", "note": "Troya upright, Lucky loafed. The wall is the red."},
-    {"id": "pair-sofa", "src": "assets/selects/bone-ink/pair-sofa.png", "act": "paper", "title": "The watch", "note": "The pair on a sofa. The lazy one is the one awake."}
+    {"id": "lucky-sheet", "src": "assets/selects/favourites/diegosalazarco_httpss.mj.runSpRq1KGwnNM_Character_reference_s_74171194-9a45-4513-984c-44ebdaa479c5_1.png", "act": "paper", "title": "Lucky", "note": "Big, warm and always hungry. He loves everyone he meets."},
+    {"id": "lucky-scratch", "src": "assets/selects/favourites/8d054a49-f2a6-4d9e-8bd5-e31eb5816347.jpeg", "act": "paper", "title": "Night shift", "note": "When the house goes to sleep, the lazy one stays up."},
+    {"id": "troya-three", "src": "assets/selects/favourites/diegosalazarco_httpss.mj.runHBMwoEQcGL8_httpss.mj.runHAG11X_A_e9fc479c-17c5-418c-a136-58eb3ab22310_0.png", "act": "paper", "title": "Troya", "note": "Elegant, and hard to impress. She lets very few people in."},
+    {"id": "troya-red", "src": "assets/selects/bone-ink/troya-red-panel.webp", "act": "paper", "title": "From a distance", "note": "She watches everything, from as far away as she can."},
+    {"id": "troya-wide", "src": "assets/selects/favourites/Gemini_Generated_Image_sh0z34sh0z34sh0z.jpeg", "act": "paper", "title": "Those eyes", "note": "Pale blue, and giving nothing away."},
+    {"id": "fork-bowl-red", "src": "assets/selects/style/ink-03-fork-bowl-red.png", "act": "paper", "title": "The bowl", "note": "He eats most of it. The last bite is hers."},
+    {"id": "portrait", "src": "assets/selects/favourites/diegosalazarco_make_the_man_Lucky_in_the_style_gekiga_manga_i_bb4a830f-af1b-451d-94f1-ceb9d2607db5_2.png", "act": "paper", "title": "The human", "note": "Fills the bowl, lends a lap, stays up too late."},
+    {"id": "seaside", "src": "assets/selects/favourites/diegosalazarco_make_the_woman_photography_in_Malta_in_the_sty_60d6dcdc-63f5-4057-a382-0c3958827183_3.png", "act": "paper", "title": "By the sea", "note": "A day away. Back home, Lucky is watching the door."},
+    {"id": "troya-dark-room", "src": "assets/selects/bone-ink/troya-dark-room.png", "act": "paper", "title": "White gloves", "note": "Dressed for the occasion, every single day."},
+    {"id": "paw-bowl", "src": "assets/selects/bone-ink/paw-bowl.png", "act": "paper", "title": "The last kibble", "note": "He pushes it over to her. She takes it from him and no one else."},
+    {"id": "pair-ledge", "src": "assets/selects/bone-ink/pair-ledge.png", "act": "paper", "title": "Side by side", "note": "She sits up straight. He just melts."},
+    {"id": "pair-sofa", "src": "assets/selects/bone-ink/pair-sofa.png", "act": "paper", "title": "Closer", "note": "She keeps her distance from everyone. With him, a little less every night."}
   ]
 }

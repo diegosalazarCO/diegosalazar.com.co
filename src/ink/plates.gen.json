@@ -16,7 +16,7 @@
     {
       "id": "lucky-sheet",
       "title": "Lucky",
-      "note": "Model sheet. Five views, and the ringed tail is the only striped part of him.",
+      "note": "Big, warm and always hungry. He loves everyone he meets.",
       "act": "paper",
       "kind": "sheet",
       "width": 928,
@@ -32,8 +32,8 @@
     },
     {
       "id": "lucky-scratch",
-      "title": "Scratchboard",
-      "note": "White cut out of solid black, and two red marks.",
+      "title": "Night shift",
+      "note": "When the house goes to sleep, the lazy one stays up.",
       "act": "paper",
       "kind": "panel",
       "width": 1024,
@@ -48,15 +48,15 @@
       ]
     },
     {
-      "id": "troya-sheet",
+      "id": "troya-three",
       "title": "Troya",
-      "note": "Model sheet. Dark face, white gloves, a tail that keeps going.",
+      "note": "Elegant, and hard to impress. She lets very few people in.",
       "act": "paper",
       "kind": "sheet",
       "width": 928,
       "height": 1232,
       "depth": 0.36,
-      "source": "9828be346cc9a414",
+      "source": "114d8c578adf5e21",
       "atlas": [
         0.243818,
         0.007576,
@@ -65,26 +65,9 @@
       ]
     },
     {
-      "id": "troya-three",
-      "title": "Three views",
-      "note": "Front, startled, and the back of her head.",
-      "act": "paper",
-      "kind": "sheet",
-      "width": 928,
-      "height": 1232,
-      "depth": 0.36,
-      "source": "114d8c578adf5e21",
-      "atlas": [
-        0.343225,
-        0.007576,
-        0.438675,
-        0.492424
-      ]
-    },
-    {
       "id": "troya-red",
-      "title": "Red block",
-      "note": "Scratchboard fur. The red is an object, never the light.",
+      "title": "From a distance",
+      "note": "She watches everything, from as far away as she can.",
       "act": "paper",
       "kind": "panel",
       "width": 1232,
@@ -92,16 +75,16 @@
       "depth": 0.42,
       "source": "50593ef479f0cb13",
       "atlas": [
-        0.442631,
+        0.343225,
         0.007576,
-        0.610781,
+        0.511375,
         0.492424
       ]
     },
     {
       "id": "troya-wide",
-      "title": "Wide",
-      "note": "Her stare across a whole spread, one red stroke at the edge.",
+      "title": "Those eyes",
+      "note": "Pale blue, and giving nothing away.",
       "act": "paper",
       "kind": "panel",
       "width": 1536,
@@ -109,22 +92,39 @@
       "depth": 0.42,
       "source": "c0b033a3460c8ac4",
       "atlas": [
-        0.614738,
+        0.515331,
+        0.007576,
+        0.898615,
+        0.492424
+      ]
+    },
+    {
+      "id": "fork-bowl-red",
+      "title": "The bowl",
+      "note": "He eats most of it. The last bite is hers.",
+      "act": "paper",
+      "kind": "panel",
+      "width": 928,
+      "height": 1232,
+      "depth": 0.42,
+      "source": "43c03711b7a0e6cc",
+      "atlas": [
+        0.902572,
         0.007576,
         0.998022,
         0.492424
       ]
     },
     {
-      "id": "fork-bowl-eyes",
-      "title": "The bowl",
-      "note": "Eyes in the black above, fork and bowl on bone paper below.",
+      "id": "portrait",
+      "title": "The human",
+      "note": "Fills the bowl, lends a lap, stays up too late.",
       "act": "paper",
-      "kind": "sheet",
+      "kind": "panel",
       "width": 928,
       "height": 1232,
-      "depth": 0.36,
-      "source": "4d1cd9a505ed54ef",
+      "depth": 0.42,
+      "source": "29b8cdd2a9052ece",
       "atlas": [
         0.001978,
         0.507576,
@@ -133,60 +133,9 @@
       ]
     },
     {
-      "id": "fork-bowl-red",
-      "title": "Fork, bowl, red",
-      "note": "The heaviest engraving texture of the ink tests.",
-      "act": "paper",
-      "kind": "panel",
-      "width": 928,
-      "height": 1232,
-      "depth": 0.42,
-      "source": "43c03711b7a0e6cc",
-      "atlas": [
-        0.101385,
-        0.507576,
-        0.196835,
-        0.992424
-      ]
-    },
-    {
-      "id": "light-shaft",
-      "title": "Light shaft",
-      "note": "A diagonal of light and one long fork shadow.",
-      "act": "paper",
-      "kind": "panel",
-      "width": 928,
-      "height": 1232,
-      "depth": 0.42,
-      "source": "38f3a3b27d7d20e1",
-      "atlas": [
-        0.200791,
-        0.507576,
-        0.296241,
-        0.992424
-      ]
-    },
-    {
-      "id": "portrait",
-      "title": "Portrait study",
-      "note": "The same engraving line, pointed at a person.",
-      "act": "paper",
-      "kind": "panel",
-      "width": 928,
-      "height": 1232,
-      "depth": 0.42,
-      "source": "29b8cdd2a9052ece",
-      "atlas": [
-        0.300198,
-        0.507576,
-        0.395648,
-        0.992424
-      ]
-    },
-    {
       "id": "seaside",
       "title": "By the sea",
-      "note": "Rocks, water, a few birds. The line holds outdoors too.",
+      "note": "A day away. Back home, Lucky is watching the door.",
       "act": "paper",
       "kind": "panel",
       "width": 896,
@@ -194,9 +143,9 @@
       "depth": 0.42,
       "source": "0af701741aabe3a9",
       "atlas": [
-        0.399604,
+        0.101385,
         0.507576,
-        0.484174,
+        0.185955,
         0.992424
       ]
     }
