@@ -9,11 +9,11 @@ layout: standard
 
 I built this one for fun.
 
-I enjoy music, and I had one idea stuck in my head: throw in a YouTube playlist and let something mix the songs for me. Like a DJ, but it never asks for a drink.
+I enjoy music, and I have my YouTube playlists. The problem is that YouTube just plays one song after the other. I wanted them mixed, like a DJ would do it, without me touching anything.
 
-So here is [caffeine-dj](https://diegosalazarco.github.io/caffeine-dj/). Press Start, turn it up, do nothing. In about a minute the first song melts into the next one.
+So I put the idea on paper, and now it's [caffeine-dj](https://diegosalazarco.github.io/caffeine-dj/). Press Start, turn it up, do nothing. In about a minute the first song melts into the next one.
 
-Bored? Drag the pad, hold Build, hit Mix Next. Let go and it goes back to normal.
+Bored? Drag the pad. Pull it down and you get a flanger, the same effect I put on my bass when I [remade a movie soundtrack](/blog/remaking-a-movie-soundtrack-and-crafting-a-video-pt-1/). Let go and it goes back to normal.
 
 ## How it works, for monkeys
 
@@ -65,7 +65,7 @@ Music comes in groups of bars. Come in at the start of a group and it sounds pla
 
 ### 3. Swap
 
-One song goes down while the other comes up. Except the bass. Two basses at once is mud, so they trade places in one go.
+One song goes down while the other comes up. Except the bass. I recorded the bass for that soundtrack myself, so I care about this one: two basses at once is mud. They trade places in one go.
 
 <figure style="margin:32px 0;max-width:560px">
 <svg viewBox="0 0 440 294" role="img" aria-label="Two charts of one mix of 26 seconds. The volume of the first song goes down slowly while the next one comes up. The bass changes from the first song to the next at once, in the middle." style="width:100%;height:auto;display:block;font-family:var(--font-body)">
@@ -90,16 +90,22 @@ And if two songs are just too different, it doesn't force it. It stops the first
 
 ## The songs
 
-The YouTube part lives on my own Mac, just for me. The public demo plays five old tunes you already know, in new recordings that are free to share. The credits are in the app.
+I wanted songs you recognise in two seconds. _House of the Rising Sun_ level. The famous recordings aren't mine to give away, so the demo plays five old tunes in new versions that are free to share: rock, metal, electronic, dub and a sailor song. The credits are in the app.
+
+My own playlists stay on my Mac, just for me.
 
 ## Who built it
 
-Me with the ideas, AI agents with the code. Funny thing: they can't hear. So every mix gets measured instead. In the demo, the booms of two songs land within a thousandth of a second of each other, on average.
+I had the idea and the opinions. AI agents wrote the code. Funny thing: they can't hear. So they measure every mix instead, and in the demo the booms of two songs land within a thousandth of a second of each other, on average.
+
+Whether it sounds good is still my call. And yours.
 
 ## Still missing
 
-- My playlists inside the app. My Mac's half is written, now I have to plug it in.
+- My playlists inside the app. That was the whole idea, so it's next.
 - A test on a real iPhone. If yours stays silent, tell me.
-- A leg made of cables, dancing in the middle of the screen. Don't ask.
+- The leg. I want a leg and a foot made of audio cables, waving to the beat in the middle of the screen. Don't ask.
 
 [Play it](https://diegosalazarco.github.io/caffeine-dj/). Loud.
+
+Chao! 🎧
