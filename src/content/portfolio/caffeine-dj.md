@@ -10,7 +10,7 @@ linkLabel: "Play the demo"
 heroImage: "../../assets/portfolio/caffeine-dj.jpg"
 gallery:
   - image: "../../assets/portfolio/caffeine-dj-phone.jpg"
-order: 1.5
+order: 0.5
 ---
 
 caffeine-dj is an automatic DJ for people who have never touched DJ gear. Press Start and a song you know begins. About a minute later the next one comes in on the beat, and the first one leaves.
